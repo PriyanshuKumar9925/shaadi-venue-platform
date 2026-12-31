@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit Venue" if venue else "Add New Venue" }} | ShaadiVenue{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">{{ "Edit Venue" if venue else "Add New Venue" }}</h3>
+        <a href="{{ url_for('dashboard.owner_dashboard') }}" class="btn btn-sm btn-outline-secondary">Back to Dashboard</a>
+      </div>
+      <div id="venueMsg" class="alert d-none"></div>
+      <form id="venueForm">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label">Venue Name</label>
+            <input name="name" class="form-control" value="{{ venue.name if venue else '' }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">City</label>
+            <input name="city" class="form-control" value="{{ venue.city if venue else '' }}" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Full Address</label>
+            <input name="address" class="form-control" value="{{ venue.address if venue else '' }}" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <textarea name="description" rows="3" class="form-control" required>{{ venue.description if venue else '' }}</textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Venue Type</label>
+            <select name="venue_type" class="form-select">
+              {% set vt = venue.venue_type if venue else 'both' %}
+              <option value="indoor" {{ 'selected' if vt == 'indoor' }}>Indoor</option>
+              <option value="outdoor" {{ 'selected' if vt == 'outdoor' }}>Outdoor</option>
+              <option value="both" {{ 'selected' if vt == 'both' }}>Both</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Min Guests</label>
+            <input type="number" name="min_guests" class="form-control" value="{{ venue.min_guests if venue else 50 }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Max Guests</label>
+            <input type="number" name="max_guests" class="form-control" value="{{ venue.max_guests if venue else 500 }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Rental Price (₹)</label>
+            <input type="number" name="rental_price" class="form-control" value="{{ venue.pricing.rental_price if venue and venue.pricing else 50000 }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Veg Plate Price (₹)</label>
+            <input type="number" name="veg_plate_price" class="form-control" value="{{ venue.pricing.veg_plate_price if venue and venue.pricing else 600 }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Non-Veg Plate (₹, optional)</label>
+            <input type="number" name="nonveg_plate_price" class="form-control" value="{{ venue.pricing.nonveg_plate_price if venue and venue.pricing and venue.pricing.nonveg_plate_price else '' }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Rooms</label>
+            <input type="number" name="rooms_count" class="form-control" value="{{ venue.rooms_count if venue else 0 }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Parking Capacity</label>
+            <input type="number" name="parking_capacity" class="form-control" value="{{ venue.parking_capacity if venue else 0 }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Contact Phone</label>
+            <input name="contact_phone" class="form-control" value="{{ venue.contact_phone if venue else '' }}" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">WhatsApp Number</label>
+            <input name="whatsapp_number" class="form-control" value="{{ venue.whatsapp_number if venue else '' }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label d-block">Facilities</label>
+            <div class="row g-2">
+              {% for f in facilities %}
+              <div class="col-md-4">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="facilities" value="{{ f.slug }}" id="fac-{{ f.slug }}"
+                    {{ 'checked' if venue and f.slug in selected_slugs }}>
+                  <label class="form-check-label" for="fac-{{ f.slug }}">{{ f.name }}</label>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="col-12 mt-3">
+            <button type="submit" class="btn btn-gold w-100">{{ "Update Venue" if venue else "Create Venue" }}</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById("venueForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const facilities = Array.from(f.querySelectorAll("input[name='facilities']:checked")).map(cb => cb.value);
+  const payload = {
+    name: f.name.value,
+    city: f.city.value,
+    address: f.address.value,
+    description: f.description.value,
+    venue_type: f.venue_type.value,
+    min_guests: f.min_guests.value,
+    max_guests: f.max_guests.value,
+    rental_price: f.rental_price.value,
+    veg_plate_price: f.veg_plate_price.value,
+    nonveg_plate_price: f.nonveg_plate_price.value,
+    rooms_count: f.rooms_count.value,
+    parking_capacity: f.parking_capacity.value,
+    contact_phone: f.contact_phone.value,
+    whatsapp_number: f.whatsapp_number.value,
+    facilities,
+    has_ac: facilities.includes("ac"),
+    has_catering: facilities.includes("catering"),
+    has_decoration: facilities.includes("decoration"),
+  };
+  const isEdit = {{ 'true' if venue else 'false' }};
+  const url = isEdit ? "/api/venues/{{ venue.id if venue else 0 }}" : "/api/venues";
+  const res = await fetch(url, {
+    method: isEdit ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  const box = document.getElementById("venueMsg");
+  box.className = res.ok ? "alert alert-success" : "alert alert-danger";
+  box.textContent = data.message || data.error;
+  if (res.ok && !isEdit) {
+    setTimeout(() => window.location.href = "/owner/dashboard", 900);
+  }
+});
+</script>
+{% endblock %}

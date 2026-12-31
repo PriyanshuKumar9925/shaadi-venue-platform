@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Register | RoyalVivah Venues{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h3 class="mb-3 text-center">Create Account</h3>
+      <div id="regAlert" class="alert alert-danger d-none"></div>
+      <form id="registerForm">
+        <div class="mb-3">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="full_name" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Phone</label>
+          <input type="tel" name="phone" class="form-control" placeholder="+91...">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Account Type</label>
+          <select name="role" class="form-select">
+            <option value="customer">Customer (Looking for a venue)</option>
+            <option value="owner">Venue Owner (List my venue)</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password (min 8 characters)</label>
+          <input type="password" name="password" class="form-control" minlength="8" required>
+        </div>
+        <button type="submit" class="btn btn-gold w-100">Register</button>
+      </form>
+      <p class="text-center mt-3 mb-0">
+        Already have an account? <a href="{{ url_for('auth.login_page') }}">Login</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById("registerForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const alertBox = document.getElementById("regAlert");
+  alertBox.classList.add("d-none");
+  const form = e.target;
+  const payload = {
+    full_name: form.full_name.value,
+    email: form.email.value,
+    phone: form.phone.value,
+    role: form.role.value,
+    password: form.password.value
+  };
+  const res = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    alertBox.textContent = data.error || "Registration failed.";
+    alertBox.classList.remove("d-none");
+    return;
+  }
+  window.location.href = "/profile";
+});
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | RoyalVivah Venues{% endblock %}
+{% block content %}
+<h2 class="mb-1">Admin Control Panel</h2>
+<p class="text-muted mb-4">Monitor users, approve venues, and review listing plans.</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Customers</div><div class="fs-4 fw-bold">{{ stats.total_customers }}</div></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Owners</div><div class="fs-4 fw-bold">{{ stats.total_owners }}</div></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Venues</div><div class="fs-4 fw-bold">{{ stats.total_venues }}</div></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Pending</div><div class="fs-4 fw-bold text-warning">{{ stats.pending_venues }}</div></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Inquiries</div><div class="fs-4 fw-bold">{{ stats.total_inquiries }}</div></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Revenue</div><div class="fs-4 fw-bold text-success">₹{{ "{:,.0f}".format(stats.total_revenue) }}</div></div></div>
+</div>
+
+<div class="card p-4 mb-4">
+  <h5 class="mb-3">Venues Approval Queue</h5>
+  {% if venues %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Name</th><th>City</th><th>Tier</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for v in venues %}
+        <tr>
+          <td>{{ v.name }}</td>
+          <td>{{ v.city }}</td>
+          <td><span class="badge bg-warning text-dark">{{ v.listing_tier }}</span></td>
+          <td id="vstatus-{{ v.id }}">{{ "Approved" if v.is_approved else "Pending" }}</td>
+          <td>
+            <button class="btn btn-sm btn-navy" onclick="toggleApprove({{ v.id }}, {{ 'false' if v.is_approved else 'true' }})">
+              {{ "Unapprove" if v.is_approved else "Approve" }}
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-muted mb-0">No venues submitted yet.</p>
+  {% endif %}
+</div>
+
+<div class="card p-4">
+  <h5 class="mb-3">Users</h5>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.full_name }}</td>
+          <td>{{ u.email }}</td>
+          <td><span class="badge bg-secondary text-uppercase">{{ u.role }}</span></td>
+          <td id="ustatus-{{ u.id }}">{{ "Active" if u.is_active else "Disabled" }}</td>
+          <td>
+            {% if u.id != current_user.id %}
+            <button class="btn btn-sm btn-outline-danger" onclick="toggleUser({{ u.id }})">Toggle</button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function toggleApprove(id, approve) {
+  const res = await fetch(`/api/admin/venues/${id}/approve`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ is_approved: approve })
+  });
+  if (res.ok) location.reload();
+}
+async function toggleUser(id) {
+  const res = await fetch(`/api/admin/users/${id}/toggle-active`, { method: "PATCH" });
+  if (res.ok) location.reload();
+}
+</script>
+{% endblock %}

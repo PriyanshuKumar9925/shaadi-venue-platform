@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Compare Venues | RoyalVivah Venues{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="mb-1">Side-by-Side Comparison</h2>
+    <p class="text-muted mb-0">Compare up to 4 wedding venues on pricing, capacity, and facilities.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/" class="btn btn-outline-secondary btn-sm">+ Add More Venues</a>
+    <button id="clearCompareBtn" class="btn btn-outline-danger btn-sm">Clear All</button>
+  </div>
+</div>
+
+<div id="compareContainer"></div>
+{% endblock %}
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/compare.js') }}"></script>
+{% endblock %}

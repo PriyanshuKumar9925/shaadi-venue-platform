@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Customer Dashboard | RoyalVivah Venues{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="mb-0">Welcome, {{ current_user.full_name }}</h2>
+    <p class="text-muted mb-0">Manage your saved venues, inquiries, and bookings.</p>
+  </div>
+  <a href="/compare" class="btn btn-gold">Compare Venues</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card p-3">
+      <div class="text-muted small">Saved Venues</div>
+      <div class="fs-3 fw-bold">{{ saved_venues | length }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3">
+      <div class="text-muted small">Inquiries Sent</div>
+      <div class="fs-3 fw-bold">{{ inquiries | length }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3">
+      <div class="text-muted small">Bookings</div>
+      <div class="fs-3 fw-bold">{{ bookings | length }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-4 mb-4">
+  <h5 class="mb-3">Recent Inquiries</h5>
+  {% if inquiries %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr><th>Venue</th><th>Event Date</th><th>Guests</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for inq in inquiries %}
+        <tr>
+          <td>{{ inq.venue.name }}</td>
+          <td>{{ inq.event_date or "TBD" }}</td>
+          <td>{{ inq.guest_count or "-" }}</td>
+          <td><span class="badge bg-secondary text-uppercase">{{ inq.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-muted mb-0">No inquiries yet. Once you explore venues in Stage 5–6, they'll appear here.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}My Profile | RoyalVivah Venues{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h3 class="mb-1">{{ user.full_name }}</h3>
+      <p class="text-muted mb-3">{{ user.email }} · <span class="badge bg-warning text-dark text-uppercase">{{ user.role }}</span></p>
+      <div id="profileMsg" class="alert d-none"></div>
+      <form id="profileForm">
+        <div class="mb-3">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="full_name" class="form-control" value="{{ user.full_name }}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Phone</label>
+          <input type="tel" name="phone" class="form-control" value="{{ user.phone or '' }}">
+        </div>
+        <button type="submit" class="btn btn-navy w-100">Save Changes</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById("profileForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const box = document.getElementById("profileMsg");
+  const form = e.target;
+  const res = await fetch("/api/auth/profile", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ full_name: form.full_name.value, phone: form.phone.value })
+  });
+  const data = await res.json();
+  box.className = res.ok ? "alert alert-success" : "alert alert-danger";
+  box.textContent = data.message || data.error;
+});
+</script>
+{% endblock %}

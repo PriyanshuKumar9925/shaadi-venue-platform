@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Discover Wedding Venues | RoyalVivah Venues{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="mb-1">Discover Wedding Venues</h2>
+    <p class="text-muted mb-0" id="resultsCount">Loading venues...</p>
+  </div>
+  <a href="/compare" class="btn btn-gold">Compare (<span id="compareCount">0</span>)</a>
+</div>
+
+<div class="row g-4">
+  <!-- Smart Filters Sidebar -->
+  <div class="col-lg-3">
+    <div class="card p-3">
+      <h5 class="mb-3">Smart Filters</h5>
+      <form id="searchFilterForm">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Venue Name / Keyword</label>
+          <input id="filterQ" class="form-control form-control-sm" placeholder="Royal Palace...">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">City</label>
+          <input id="filterCity" class="form-control form-control-sm" placeholder="Patna, Siwan...">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Expected Guests</label>
+          <input id="filterGuests" type="number" class="form-control form-control-sm" placeholder="e.g. 300">
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Min ₹</label>
+            <input id="filterMinBudget" type="number" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Max ₹</label>
+            <input id="filterMaxBudget" type="number" class="form-control form-control-sm">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Space Type</label>
+          <select id="filterType" class="form-select form-select-sm">
+            <option value="">Any</option>
+            <option value="indoor">Indoor</option>
+            <option value="outdoor">Outdoor</option>
+            <option value="both">Both</option>
+          </select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Min Parking</label>
+            <input id="filterParking" type="number" class="form-control form-control-sm" placeholder="20">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Min Rooms</label>
+            <input id="filterRooms" type="number" class="form-control form-control-sm" placeholder="5">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Sort By</label>
+          <select id="filterSort" class="form-select form-select-sm">
+            <option value="featured">Featured First</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="capacity_desc">Highest Capacity</option>
+          </select>
+        </div>
+
+        <hr class="my-2">
+        <div class="form-check form-check-sm">
+          <input class="form-check-input" type="checkbox" id="filterAC">
+          <label class="form-check-label small" for="filterAC">AC Available</label>
+        </div>
+        <div class="form-check form-check-sm">
+          <input class="form-check-input" type="checkbox" id="filterCatering">
+          <label class="form-check-label small" for="filterCatering">Catering</label>
+        </div>
+        <div class="form-check form-check-sm mb-2">
+          <input class="form-check-input" type="checkbox" id="filterDecoration">
+          <label class="form-check-label small" for="filterDecoration">Decoration</label>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Facilities</label>
+          {% for f in facilities %}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="facFilter" value="{{ f.slug }}" id="sf-{{ f.slug }}">
+            <label class="form-check-label small" for="sf-{{ f.slug }}">{{ f.name }}</label>
+          </div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-gold btn-sm w-100 mb-2">Apply Filters</button>
+        <button type="button" id="resetFiltersBtn" class="btn btn-outline-secondary btn-sm w-100">Reset</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Results Grid -->
+  <div class="col-lg-9">
+    <div id="resultsGrid" class="row g-3"></div>
+    <nav class="mt-4">
+      <ul id="paginationBar" class="pagination justify-content-center"></ul>
+    </nav>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/search.js') }}"></script>
+{% endblock %}

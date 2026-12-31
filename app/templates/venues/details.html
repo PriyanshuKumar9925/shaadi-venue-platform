@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}{{ venue.name }} | RoyalVivah Venues{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a href="/" class="btn btn-sm btn-outline-secondary">← Back to Search</a>
+  <div class="d-flex gap-2">
+    <button id="detailCompareBtn" class="btn btn-sm btn-outline-warning" onclick="toggleDetailCompare({{ venue.id }})">
+      Add to Compare
+    </button>
+    <a href="/compare" class="btn btn-sm btn-gold">View Compare (<span id="compareCount">0</span>)</a>
+  </div>
+</div>
+
+<!-- Header & Cover Gallery -->
+<div class="card overflow-hidden mb-4">
+  {% set cover = venue.images[0].image_url if venue.images else "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80" %}
+  <img src="{{ cover }}" alt="{{ venue.name }}" style="width: 100%; height: 380px; object-fit: cover;">
+  <div class="p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+      <div>
+        <h2 class="mb-1">{{ venue.name }}</h2>
+        <p class="text-muted mb-0">{{ venue.address }}, {{ venue.city }}, {{ venue.state }}</p>
+      </div>
+      <div class="text-end">
+        <span class="badge bg-warning text-dark text-uppercase">{{ venue.listing_tier.replace('_', '+') }}</span>
+        <span class="badge bg-secondary text-uppercase">{{ venue.venue_type }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Main Info -->
+  <div class="col-lg-8">
+    <div class="card p-4 mb-4">
+      <h4>About This Venue</h4>
+      <p class="mb-0">{{ venue.description }}</p>
+    </div>
+
+    {% if venue.images | length > 1 %}
+    <div class="card p-4 mb-4">
+      <h4 class="mb-3">Photo Gallery</h4>
+      <div class="row g-2">
+        {% for img in venue.images %}
+        <div class="col-6 col-md-4">
+          <img src="{{ img.image_url }}" class="img-fluid rounded" style="height: 150px; width: 100%; object-fit: cover;">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if venue.videos %}
+    <div class="card p-4 mb-4">
+      <h4 class="mb-3">Video Gallery</h4>
+      <div class="row g-3">
+        {% for vid in venue.videos %}
+        <div class="col-md-6">
+          <video controls class="w-100 rounded">
+            <source src="{{ vid.video_url }}">
+          </video>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card p-4 mb-4">
+      <h4 class="mb-3">Facilities & Highlights</h4>
+      <div class="row g-2">
+        <div class="col-md-4"><strong>Capacity:</strong> {{ venue.min_guests }}–{{ venue.max_guests }} guests</div>
+        <div class="col-md-4"><strong>Rooms:</strong> {{ venue.rooms_count }}</div>
+        <div class="col-md-4"><strong>Parking:</strong> {{ venue.parking_capacity }} vehicles</div>
+        <div class="col-md-4"><strong>AC:</strong> {{ "Yes" if venue.has_ac else "No" }}</div>
+        <div class="col-md-4"><strong>Catering:</strong> {{ "Yes" if venue.has_catering else "No" }}</div>
+        <div class="col-md-4"><strong>Decoration:</strong> {{ "Yes" if venue.has_decoration else "No" }}</div>
+      </div>
+      {% if venue.facility_links %}
+      <hr>
+      <div class="d-flex flex-wrap gap-2">
+        {% for link in venue.facility_links %}
+        <span class="badge bg-light text-dark border">{{ link.facility.name }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card p-4">
+      <h4 class="mb-3">Location Map</h4>
+      <div class="ratio ratio-16x9 rounded overflow-hidden">
+        {% if maps_api_key %}
+        <iframe
+          src="https://www.google.com/maps/embed/v1/place?key={{ maps_api_key }}&q={{ maps_query }}"
+          loading="lazy" allowfullscreen></iframe>
+        {% else %}
+        <iframe
+          src="https://maps.google.com/maps?q={{ maps_query }}&output=embed"
+          loading="lazy" allowfullscreen></iframe>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar: Pricing & Direct Contact -->
+  <div class="col-lg-4">
+    <div class="card p-4 mb-4">
+      <h5 class="mb-3">Pricing Summary</h5>
+      {% if venue.pricing %}
+      <div class="mb-2"><strong>Venue Rental:</strong> ₹{{ "{:,.0f}".format(venue.pricing.rental_price) }}</div>
+      <div class="mb-2"><strong>Veg Plate:</strong> ₹{{ "{:,.0f}".format(venue.pricing.veg_plate_price) }} / guest</div>
+      {% if venue.pricing.nonveg_plate_price %}
+      <div class="mb-2"><strong>Non-Veg Plate:</strong> ₹{{ "{:,.0f}".format(venue.pricing.nonveg_plate_price) }} / guest</div>
+      {% endif %}
+      {% else %}
+      <p class="text-muted mb-0">Contact venue for custom pricing.</p>
+      {% endif %}
+    </div>
+
+    <div class="card p-4">
+      <h5 class="mb-3">Contact Venue</h5>
+      <p class="mb-2"><strong>Phone:</strong> {{ venue.contact_phone }}</p>
+      <a href="tel:{{ venue.contact_phone }}" class="btn btn-navy w-100 mb-2">Call Venue</a>
+      {% if whatsapp_url %}
+      <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="btn btn-success w-100 mb-2">Chat on WhatsApp</a>
+      {% endif %}
+      <p class="text-muted small mb-0 mt-2">Date-based availability checker and direct inquiry form arrive in Stages 8 & 9.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function getCompareList() {
+  try { return JSON.parse(localStorage.getItem("compareVenues") || "[]"); }
+  catch { return []; }
+}
+function syncCompareUI(venueId) {
+  const list = getCompareList();
+  document.getElementById("compareCount").textContent = list.length;
+  const btn = document.getElementById("detailCompareBtn");
+  if (list.includes(venueId)) {
+    btn.textContent = "Added to Compare";
+    btn.className = "btn btn-sm btn-success";
+  } else {
+    btn.textContent = "Add to Compare";
+    btn.className = "btn btn-sm btn-outline-warning";
+  }
+}
+function toggleDetailCompare(venueId) {
+  let list = getCompareList();
+  if (list.includes(venueId)) {
+    list = list.filter(id => id !== venueId);
+  } else if (list.length < 4) {
+    list.push(venueId);
+  } else {
+    alert("You can compare up to 4 venues at a time.");
+    return;
+  }
+  localStorage.setItem("compareVenues", JSON.stringify(list));
+  syncCompareUI(venueId);
+}
+syncCompareUI({{ venue.id }});
+</script>
+{% endblock %}
