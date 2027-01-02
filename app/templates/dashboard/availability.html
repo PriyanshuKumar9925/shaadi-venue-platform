@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Manage Availability — {{ venue.name }} | Shaadi Venue{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="mb-1">Availability Manager</h2>
+    <p class="text-muted mb-0">{{ venue.name }} · {{ venue.city }}</p>
+  </div>
+  <a href="{{ url_for('dashboard.owner_dashboard') }}" class="btn btn-sm btn-outline-secondary">← Back to Owner Dashboard</a>
+</div>
+
+<div id="ownerAvailMsg" class="alert d-none"></div>
+
+<div class="row g-4">
+  <!-- Block a Date -->
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <h5 class="mb-3">Block a Date / Session</h5>
+      <form id="blockDateForm">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Date</label>
+          <input type="date" name="event_date" id="blockDate" class="form-control" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Session</label>
+          <select name="session" class="form-select">
+            <option value="full_day">Full Day</option>
+            <option value="morning">Morning</option>
+            <option value="evening">Evening</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Reason / Note</label>
+          <input type="text" name="note" class="form-control" placeholder="Maintenance, offline booking...">
+        </div>
+        <button type="submit" class="btn btn-gold w-100">Block Slot</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Upcoming Reserved & Blocked Slots -->
+  <div class="col-lg-8">
+    <div class="card p-4 mb-4">
+      <h5 class="mb-3">Upcoming Blocked & Reserved Slots</h5>
+      {% if slots %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Session</th>
+              <th>Status</th>
+              <th>Note</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in slots %}
+            <tr>
+              <td>{{ s.event_date.strftime('%Y-%m-%d') }}</td>
+              <td class="text-capitalize">{{ s.session.replace('_', ' ') }}</td>
+              <td>
+                <span class="badge {{ 'bg-danger' if s.status == 'booked' else 'bg-secondary' }} text-uppercase">
+                  {{ s.status }}
+                </span>
+              </td>
+              <td>{{ s.note or '—' }}</td>
+              <td class="text-end">
+                {% if s.status == 'blocked' %}
+                <button class="btn btn-sm btn-outline-danger" onclick="unblockSlot({{ s.id }})">Unblock</button>
+                {% else %}
+                <span class="text-muted small">Via Booking</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted mb-0">No upcoming blocked or reserved dates.</p>
+      {% endif %}
+    </div>
+
+    <!-- Booking Requests -->
+    <div class="card p-4">
+      <h5 class="mb-3">Booking Requests</h5>
+      {% if bookings %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Session</th>
+              <th>Guests</th>
+              <th>Est. Total</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bookings %}
+            <tr>
+              <td>{{ b.event_date.strftime('%Y-%m-%d') }}</td>
+              <td class="text-capitalize">{{ b.session.replace('_', ' ') }}</td>
+              <td>{{ b.guest_count }}</td>
+              <td>₹{{ "{:,.0f}".format(b.total_amount or 0) }}</td>
+              <td>
+                <span class="badge {{ 'bg-success' if b.status == 'confirmed' else ('bg-warning text-dark' if b.status == 'pending' else 'bg-secondary') }} text-uppercase">
+                  {{ b.status }}
+                </span>
+              </td>
+              <td class="text-end">
+                {% if b.status == 'pending' %}
+                <button class="btn btn-sm btn-success" onclick="updateBooking({{ b.id }}, 'confirmed')">Confirm</button>
+                <button class="btn btn-sm btn-outline-danger" onclick="updateBooking({{ b.id }}, 'rejected')">Reject</button>
+                {% elif b.status == 'confirmed' %}
+                <button class="btn btn-sm btn-outline-danger" onclick="updateBooking({{ b.id }}, 'cancelled')">Cancel</button>
+                {% else %}
+                <span class="text-muted small">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted mb-0">No booking requests yet for this venue.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const VENUE_ID = {{ venue.id }};
+const msgBox = document.getElementById("ownerAvailMsg");
+
+const now = new Date();
+document.getElementById("blockDate").min =
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+function flashMsg(ok, text) {
+  msgBox.className = ok ? "alert alert-success" : "alert alert-danger";
+  msgBox.textContent = text;
+}
+
+document.getElementById("blockDateForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const res = await fetch(`/api/owner/venues/${VENUE_ID}/availability/block`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_date: f.event_date.value,
+      session: f.session.value,
+      note: f.note.value,
+    }),
+  });
+  const data = await res.json();
+  flashMsg(res.ok, data.message || data.error);
+  if (res.ok) setTimeout(() => location.reload(), 600);
+});
+
+async function unblockSlot(slotId) {
+  const res = await fetch(`/api/owner/venues/${VENUE_ID}/availability/${slotId}`, {
+    method: "DELETE",
+  });
+  const data = await res.json();
+  flashMsg(res.ok, data.message || data.error);
+  if (res.ok) setTimeout(() => location.reload(), 500);
+}
+
+async function updateBooking(bookingId, status) {
+  const res = await fetch(`/api/owner/bookings/${bookingId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+  const data = await res.json();
+  flashMsg(res.ok, data.message || data.error);
+  if (res.ok) setTimeout(() => location.reload(), 500);
+}
+</script>
+{% endblock %}

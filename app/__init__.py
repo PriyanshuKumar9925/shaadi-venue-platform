@@ -46,6 +46,8 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.routes.details import details_bp
     app.register_blueprint(details_bp)
     
+    from app.routes.availability import availability_bp
+    app.register_blueprint(availability_bp)
 
     # Health check endpoint (confirms app + database connectivity)
     @app.route("/health")
