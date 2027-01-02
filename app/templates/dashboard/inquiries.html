@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Inquiries & Leads | Shaadi Venue{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="mb-0">Inquiries & Lead Management</h2>
+    <p class="text-muted mb-0">Respond to customer leads via phone or WhatsApp and track conversion status.</p>
+  </div>
+  <a href="{{ url_for('dashboard.owner_dashboard') }}" class="btn btn-sm btn-outline-secondary">← Back to Owner Studio</a>
+</div>
+
+<div id="leadMsg" class="alert d-none"></div>
+
+<!-- KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small">Total Leads</div>
+      <div class="fs-3 fw-bold">{{ stats.total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small">New</div>
+      <div class="fs-3 fw-bold text-primary">{{ stats.new }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small">Contacted</div>
+      <div class="fs-3 fw-bold text-warning">{{ stats.contacted }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small">Converted</div>
+      <div class="fs-3 fw-bold text-success">{{ stats.converted }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card p-3 mb-4">
+  <form method="GET" action="{{ url_for('inquiries.owner_inquiries_page') }}" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Venue</label>
+      <select name="venue_id" class="form-select form-select-sm">
+        <option value="">All Venues</option>
+        {% for v in venues %}
+        <option value="{{ v.id }}" {{ 'selected' if venue_filter == v.id }}>{{ v.name }} ({{ v.city }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Lead Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        <option value="new" {{ 'selected' if status_filter == 'new' }}>New</option>
+        <option value="contacted" {{ 'selected' if status_filter == 'contacted' }}>Contacted</option>
+        <option value="converted" {{ 'selected' if status_filter == 'converted' }}>Converted</option>
+        <option value="closed" {{ 'selected' if status_filter == 'closed' }}>Closed</option>
+      </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-gold flex-grow-1">Apply Filter</button>
+      <a href="{{ url_for('inquiries.owner_inquiries_page') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<!-- Inquiries Table -->
+<div class="card p-4">
+  {% if inquiries %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Received</th>
+          <th>Venue</th>
+          <th>Customer</th>
+          <th>Event Details</th>
+          <th>Message</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inq in inquiries %}
+        <tr>
+          <td class="small text-muted text-nowrap">{{ inq.created_at }}</td>
+          <td class="fw-semibold">{{ inq.venue_name }}</td>
+          <td>
+            <div class="fw-semibold">{{ inq.full_name }}</div>
+            <div class="small text-muted">{{ inq.phone }}</div>
+            {% if inq.email %}
+            <div class="small text-muted">{{ inq.email }}</div>
+            {% endif %}
+          </td>
+          <td class="small">
+            <div><strong>Date:</strong> {{ inq.event_date or 'Flexible' }}</div>
+            <div><strong>Guests:</strong> {{ inq.guest_count or '—' }}</div>
+          </td>
+          <td style="max-width: 260px;">
+            <div class="small">{{ inq.message }}</div>
+          </td>
+          <td>
+            <select
+              class="form-select form-select-sm status-select"
+              data-inquiry-id="{{ inq.id }}"
+              style="min-width: 125px;"
+            >
+              <option value="new" {{ 'selected' if inq.status == 'new' }}>New</option>
+              <option value="contacted" {{ 'selected' if inq.status == 'contacted' }}>Contacted</option>
+              <option value="converted" {{ 'selected' if inq.status == 'converted' }}>Converted</option>
+              <option value="closed" {{ 'selected' if inq.status == 'closed' }}>Closed</option>
+            </select>
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="tel:{{ inq.phone }}" class="btn btn-sm btn-outline-primary">Call</a>
+            {% if inq.whatsapp_reply_url %}
+            <a href="{{ inq.whatsapp_reply_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">WhatsApp</a>
+            {% endif %}
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger delete-inq-btn"
+              data-inquiry-id="{{ inq.id }}"
+              data-sender-name="{{ inq.full_name }}"
+            >Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-4 text-muted">
+    No inquiries match your current filter. Inquiries submitted from your venue pages will appear here.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const msgBox = document.getElementById("leadMsg");
+
+  function showMsg(ok, text) {
+    msgBox.className = ok ? "alert alert-success" : "alert alert-danger";
+    msgBox.textContent = text;
+  }
+
+  document.querySelectorAll(".status-select").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      const id = sel.dataset.inquiryId;
+      sel.disabled = true;
+      try {
+        const res = await fetch(`/api/owner/inquiries/${id}/status`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: sel.value }),
+        });
+        const data = await res.json();
+        showMsg(res.ok, data.message || data.error);
+        if (res.ok) setTimeout(() => location.reload(), 500);
+      } catch {
+        showMsg(false, "Network error updating inquiry status.");
+      } finally {
+        sel.disabled = false;
+      }
+    });
+  });
+
+  document.querySelectorAll(".delete-inq-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.inquiryId;
+      const name = btn.dataset.senderName;
+      if (!confirm(`Delete inquiry from "${name}"?`)) return;
+
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/api/owner/inquiries/${id}`, { method: "DELETE" });
+        const data = await res.json();
+        showMsg(res.ok, data.message || data.error);
+        if (res.ok) setTimeout(() => location.reload(), 500);
+        else btn.disabled = false;
+      } catch {
+        showMsg(false, "Network error deleting inquiry.");
+        btn.disabled = false;
+      }
+    });
+  });
+});
+</script>
+{% endblock %}
