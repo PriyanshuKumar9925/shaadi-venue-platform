@@ -36,7 +36,7 @@ A full-stack wedding venue marketplace built with **Python Flask**, **SQLAlchemy
 | Stage 6 | Dynamic venue search, estimated budget calculation, smart filters & pagination | Completed |
 | Stage 7 | Venue details page (gallery, map, phone/WhatsApp) & 2–4 venue comparison | Completed |
 | Stage 8 | Date/session availability checker & double-booking prevention | Completed |
-| Stage 9 | Direct customer inquiry form & owner lead management | In Progress |
+| Stage 9 | Direct customer inquiry form & owner lead management | Completed |
 | Stage 10 | Premium listing plans (`Normal`, `Premium`, `Premium+`) & Razorpay payments | Planned |
 | Stage 11 | Automated `pytest` suite & final security hardening | Planned |
 | Stage 12 | Production deployment (Render + Railway MySQL) | Planned |
